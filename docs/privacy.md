@@ -2,31 +2,31 @@
 
 Last updated: 10 December 2026
 
-PAYFLOW is a local-first personal finance tracker.
+Sisaloka is a local-first personal finance tracker.
 
 ## Data stored on your device
 
-PAYFLOW stores the financial records you create or import, including transactions, accounts, budgets, subscriptions, categories, learned merchant rules, automation history, and app preferences. This data is stored on your iPhone using Apple's on-device storage.
+Sisaloka stores the financial records you create or import, including transactions, accounts, budgets, subscriptions, categories, learned merchant rules, automation history, and app preferences. This data is stored on your iPhone using Apple's on-device storage.
 
 ## Data we collect
 
-We do not operate a PAYFLOW account system or server for this app. We do not collect your financial records, sell personal data, show advertising, or track you across other apps and websites.
+We do not operate a Sisaloka account system or server for this app. We do not collect your financial records, sell personal data, show advertising, or track you across other apps and websites.
 
 ## Bank access
 
-PAYFLOW does not connect to your bank, does not ask for a banking password, PIN or OTP, and does not scrape banking websites. Statement files are selected by you and processed on your iPhone.
+Sisaloka does not connect to your bank, does not ask for a banking password, PIN or OTP, and does not scrape banking websites. Statement files are selected by you and processed on your iPhone.
 
 ## Shortcuts automation
 
-If you enable automation, PAYFLOW receives only the payment details your own Shortcuts automation routes to the app. Those details are stored on your iPhone and may be used to show a local notification.
+If you enable automation, Sisaloka receives only the payment details your own Shortcuts automation routes to the app. Those details are stored on your iPhone and may be used to show a local notification.
 
 ## Face ID and passcode
 
-Face ID or device passcode authentication is handled by iOS. PAYFLOW does not receive or store your biometric data or device passcode.
+Face ID or device passcode authentication is handled by iOS. Sisaloka does not receive or store your biometric data or device passcode.
 
 ## Data deletion
 
-You can delete individual records in the app or use Settings → Delete ALL data to remove PAYFLOW records, automation history, and app secrets stored on the device. Deleting the app also removes its local app data, subject to iOS backup behavior.
+You can delete individual records in the app or use Settings → Delete ALL data to remove Sisaloka records, automation history, and app secrets stored on the device. Deleting the app also removes its local app data, subject to iOS backup behavior.
 
 ## Third parties
 
