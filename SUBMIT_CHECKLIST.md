@@ -13,8 +13,8 @@ Status per 10 December 2026: **not submit-ready yet**. P0 code fixes, redesign, 
 - Platform: iPhone only, iOS 17+
 - Category: Finance
 - Price for v1: Free, no in-app purchases
-- Privacy Policy: https://github.com/riu-ui/payflow-ios/blob/main/docs/privacy.md
-- Support: https://github.com/riu-ui/payflow-ios/blob/main/docs/support.md
+- Privacy Policy: https://github.com/riu-ui/sisaloka-ios/blob/main/docs/privacy.md
+- Support: https://github.com/riu-ui/sisaloka-ios/blob/main/docs/support.md
 - Support email: riulexi@proton.me
 
 ## Gate 1 — Code safety before public build
