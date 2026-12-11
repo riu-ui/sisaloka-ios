@@ -1,10 +1,10 @@
-# PAYFLOW — build an unsigned .ipa on GitHub Actions, no Mac needed.
+# Sisaloka — build an unsigned .ipa on GitHub Actions, no Mac needed.
 #
 # How it works (free, personal use):
 #  1. Push this repo to GitHub (public repo = unlimited free Actions minutes;
 #     private repo = 2,000 free minutes/month, each build ~10-15 min on macOS).
-#  2. Actions tab -> "Build PAYFLOW iOS (unsigned IPA)" -> Run workflow.
-#  3. Download the `payflow-ios-unsigned-ipa` artifact, unzip it -> PAYFLOW.ipa
+#  2. Actions tab -> "Build Sisaloka iOS (unsigned IPA)" -> Run workflow.
+#  3. Download the `sisaloka-ios-unsigned-ipa` artifact, unzip it -> Sisaloka.ipa
 #  4. Sideload it on Windows with Sideloadly (free) + your free Apple ID:
 #     https://sideloadly.io — connect iPhone by USB, drag the .ipa in,
 #     sign with your Apple ID, install. Then on iPhone:
@@ -18,19 +18,27 @@
 #
 # The .ipa is UNSIGNED by design. GitHub Actions never sees your Apple ID
 # or password — signing happens locally in Sideloadly on your own PC.
-name: Build PAYFLOW iOS (unsigned IPA)
+name: Build Sisaloka iOS (unsigned IPA)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sisaloka-unsigned-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "Payflow/**"
-      - "PAYFLOW.xcodeproj/**"
+      - "Sisaloka/**"
+      - "Sisaloka.xcodeproj/**"
 
 jobs:
   build:
     runs-on: macos-15-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -43,7 +51,7 @@ jobs:
 
       - name: Select Xcode 16
         run: |
-          XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | tail -1)
           if [ -z "$XCODE" ]; then
             echo "No Xcode 16 bundle found — keeping the runner default:"
             ls -d /Applications/Xcode*.app 2>/dev/null || true
@@ -55,13 +63,13 @@ jobs:
           xcodebuild -version
 
       - name: Validate project and scheme
-        run: xcodebuild -list -project PAYFLOW.xcodeproj
+        run: xcodebuild -list -project Sisaloka.xcodeproj
 
       - name: Build (unsigned)
         run: |
           set -o pipefail
-          xcodebuild -project PAYFLOW.xcodeproj \
-            -scheme Payflow \
+          xcodebuild -project Sisaloka.xcodeproj \
+            -scheme Sisaloka \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
@@ -69,24 +77,36 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" 2>&1 | tee build.log
 
+      - name: Inspect built app bundle
+        run: |
+          APP="build/Build/Products/Release-iphoneos/Sisaloka.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/sample-statement.csv"
+          ls "$APP" | grep -E '^AppIcon.*\.png$' | head
+
       - name: Package .ipa
         run: |
           mkdir -p Payload
-          cp -r "build/Build/Products/Release-iphoneos/Payflow.app" Payload/
-          zip -r PAYFLOW.ipa Payload
-          ls -lh PAYFLOW.ipa
+          cp -r "build/Build/Products/Release-iphoneos/Sisaloka.app" Payload/
+          zip -r Sisaloka.ipa Payload
+          ls -lh Sisaloka.ipa
 
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: payflow-ios-unsigned-ipa
-          path: PAYFLOW.ipa
+          name: sisaloka-ios-unsigned-ipa
+          path: Sisaloka.ipa
           retention-days: 14
 
       - name: Upload build log on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: payflow-build-log
+          name: sisaloka-build-log
           path: build.log
           retention-days: 14
