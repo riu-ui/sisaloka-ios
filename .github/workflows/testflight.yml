@@ -41,13 +41,8 @@ jobs:
           test -n "$ASC_KEY_P8"
           test -n "$APPLE_TEAM_ID"
 
-      - name: Select Xcode 16
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | tail -1)
-          if [ -n "$XCODE" ]; then
-            sudo xcode-select -s "$XCODE/Contents/Developer"
-          fi
-          xcodebuild -version
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Validate project and scheme
         run: xcodebuild -list -project Sisaloka.xcodeproj
