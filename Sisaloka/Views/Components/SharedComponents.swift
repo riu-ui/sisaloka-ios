@@ -169,8 +169,17 @@ struct BankCardVisual: View {
     let spentThisMonth: Double
 
     private var last4: String {
+        if account.last4.count == 4 { return account.last4 }
         let digits = account.name.filter(\.isNumber)
         return digits.count >= 4 ? String(digits.suffix(4)) : "••••"
+    }
+
+    private var typeLabel: String {
+        switch account.type {
+        case "credit": "Credit"
+        case "debit", "card": "Debit"
+        default: account.type.capitalized
+        }
     }
 
     var body: some View {
@@ -182,7 +191,7 @@ struct BankCardVisual: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(account.institution.isEmpty ? account.name : account.institution)
                             .font(.headline.bold()).foregroundStyle(PayTheme.cardTextPrimary).lineLimit(1)
-                        Text(account.type == "card" ? "Card" : account.type.capitalized)
+                        Text(typeLabel)
                             .font(.caption.bold()).foregroundStyle(PayTheme.cardTextSecondary)
                             .padding(.horizontal, 8).padding(.vertical, 3)
                             .background(Color.white.opacity(0.10)).clipShape(Capsule())
@@ -205,8 +214,8 @@ struct BankCardVisual: View {
                 }
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Balance").font(.caption).foregroundStyle(PayTheme.cardTextSecondary)
-                        Text(account.balance.asCurrency(account.currencyCode))
+                        Text(account.type == "credit" && account.creditLimit > 0 ? "Limit left" : "Balance").font(.caption).foregroundStyle(PayTheme.cardTextSecondary)
+                        Text((account.type == "credit" && account.creditLimit > 0 ? max(account.creditLimit - spentThisMonth, 0) : account.balance).asCurrency(account.currencyCode))
                             .font(.headline.bold()).foregroundStyle(PayTheme.cardTextPrimary).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     Spacer()
@@ -234,7 +243,7 @@ struct CardsCarouselView: View {
             if accounts.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No cards yet").font(.headline).foregroundStyle(PayTheme.textPrimary)
-                    Text("Import a statement or set up a card automation in Integrations — your cards will appear here.")
+                    Text("Add a card manually, import a statement, or set up a card automation in Integrations — your cards will appear here.")
                         .font(.subheadline).foregroundStyle(PayTheme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

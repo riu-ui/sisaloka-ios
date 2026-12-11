@@ -152,9 +152,16 @@ final class PayAccount {
     var currencyCode: String
     var lastSyncAt: Date?
     var isDemo: Bool
+    /// Last 4 digits only. Sisaloka never stores a full card number.
+    var last4: String = ""
+    /// Credit limit for credit cards; 0 for debit/accounts.
+    var creditLimit: Double = 0
+    /// Monthly due day (1-31) for credit cards; 0 when not set.
+    var dueDay: Int = 0
 
     init(name: String, institution: String, type: String = "checking",
-         balance: Double = 0, currencyCode: String = "IDR", isDemo: Bool = false) {
+         balance: Double = 0, currencyCode: String = "IDR", isDemo: Bool = false,
+         last4: String = "", creditLimit: Double = 0, dueDay: Int = 0) {
         self.id = UUID()
         self.name = name
         self.institution = institution
@@ -162,6 +169,9 @@ final class PayAccount {
         self.balance = balance
         self.currencyCode = currencyCode
         self.isDemo = isDemo
+        self.last4 = String(last4.filter(\.isNumber).suffix(4))
+        self.creditLimit = creditLimit
+        self.dueDay = dueDay
     }
 }
 

@@ -9,8 +9,11 @@ import SwiftData
 struct IntegrationsView: View {
     @Query private var accounts: [PayAccount]
     @Query(sort: \PayTransaction.date, order: .reverse) private var transactions: [PayTransaction]
+    @Environment(\.modelContext) private var modelContext
     @State private var showImporter = false
     @State private var showAutomation = false
+    @State private var showAddCard = false
+    @State private var editingAccount: PayAccount?
 
     private var spentByAccount: [String: Double] {
         var out: [String: Double] = [:]
@@ -25,8 +28,28 @@ struct IntegrationsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "Cards & accounts — swipe to change card")
+                        HStack {
+                            SectionHeader(title: "Cards & accounts — swipe to change card")
+                            Spacer()
+                            Button { showAddCard = true } label: {
+                                Label("Add card", systemImage: "plus.circle.fill").font(.caption.bold())
+                            }
+                            .buttonStyle(.borderedProminent).tint(PayTheme.emerald).foregroundStyle(.black)
+                        }
                         CardsCarouselView(accounts: accounts, spentByAccount: spentByAccount)
+                        ForEach(accounts) { account in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(account.name).font(.subheadline.bold()).foregroundStyle(PayTheme.textPrimary)
+                                    Text(account.institution + (account.last4.isEmpty ? "" : " •••• " + account.last4))
+                                        .font(.caption).foregroundStyle(PayTheme.textSecondary)
+                                }
+                                Spacer()
+                                Button("Edit") { editingAccount = account }
+                                    .font(.caption.bold())
+                            }
+                            .payCard()
+                        }
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
@@ -70,6 +93,122 @@ struct IntegrationsView: View {
             .payNavBar()
             .sheet(isPresented: $showImporter) { ImportSheetView() }
             .sheet(isPresented: $showAutomation) { AutomationView() }
+            .sheet(isPresented: $showAddCard) { CardFormView(account: nil) }
+            .sheet(item: $editingAccount) { account in CardFormView(account: account) }
         }
+    }
+}
+
+
+/// Manual card entry. Only the last 4 digits are stored — never a full
+/// card number, PIN, CVV, or bank login.
+struct CardFormView: View {
+    let account: PayAccount?
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var institution = ""
+    @State private var type = "debit"
+    @State private var last4 = ""
+    @State private var balanceText = ""
+    @State private var limitText = ""
+    @State private var dueDayText = ""
+    @State private var confirmDelete = false
+
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespaces).isEmpty &&
+        (last4.isEmpty || (last4.count == 4 && last4.allSatisfy(\.isNumber)))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Card") {
+                    TextField("Card name (e.g. BCA Debit)", text: $name)
+                    TextField("Bank / institution", text: $institution)
+                    Picker("Type", selection: $type) {
+                        Text("Debit").tag("debit")
+                        Text("Credit").tag("credit")
+                        Text("Account").tag("checking")
+                        Text("Cash").tag("cash")
+                    }
+                    TextField("Last 4 digits (optional)", text: $last4)
+                        .keyboardType(.numberPad)
+                    Text("Only the last 4 digits are saved. Never enter a full card number, PIN, or CVV.")
+                        .font(.caption).foregroundStyle(PayTheme.textSecondary)
+                }
+                Section(type == "credit" ? "Limit" : "Balance") {
+                    if type == "credit" {
+                        TextField("Credit limit (IDR)", text: $limitText).keyboardType(.numberPad)
+                        TextField("Due day of month (1-31, optional)", text: $dueDayText).keyboardType(.numberPad)
+                    } else {
+                        TextField("Balance (IDR)", text: $balanceText).keyboardType(.numberPad)
+                    }
+                }
+                if account != nil {
+                    Section {
+                        Button("Delete card", role: .destructive) { confirmDelete = true }
+                    }
+                }
+            }
+            .navigationTitle(account == nil ? "Add card" : "Edit card")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }.disabled(!isValid)
+                }
+            }
+            .onAppear(perform: load)
+            .confirmationDialog("Delete this card? Transactions stay in your history.",
+                                isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete card", role: .destructive) {
+                    if let account { modelContext.delete(account) }
+                    dismiss()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    private func load() {
+        guard let account else { return }
+        name = account.name
+        institution = account.institution
+        type = ["debit", "credit", "checking", "cash"].contains(account.type) ? account.type : "debit"
+        last4 = account.last4
+        balanceText = account.balance == 0 ? "" : String(Int(account.balance))
+        limitText = account.creditLimit == 0 ? "" : String(Int(account.creditLimit))
+        dueDayText = account.dueDay == 0 ? "" : String(account.dueDay)
+    }
+
+    private func number(_ text: String) -> Double {
+        Double(text.filter(\.isNumber)) ?? 0
+    }
+
+    private func save() {
+        let cleanName = name.trimmingCharacters(in: .whitespaces)
+        let cleanInstitution = institution.trimmingCharacters(in: .whitespaces)
+        let cleanLast4 = String(last4.filter(\.isNumber).suffix(4))
+        if let account {
+            account.name = cleanName
+            account.institution = cleanInstitution
+            account.type = type
+            account.last4 = cleanLast4
+            account.balance = number(balanceText)
+            account.creditLimit = type == "credit" ? number(limitText) : 0
+            account.dueDay = type == "credit" ? min(max(Int(dueDayText) ?? 0, 0), 31) : 0
+            account.isDemo = false
+        } else {
+            modelContext.insert(PayAccount(
+                name: cleanName,
+                institution: cleanInstitution.isEmpty ? cleanName : cleanInstitution,
+                type: type,
+                balance: number(balanceText),
+                currencyCode: "IDR",
+                last4: cleanLast4,
+                creditLimit: type == "credit" ? number(limitText) : 0,
+                dueDay: type == "credit" ? min(max(Int(dueDayText) ?? 0, 0), 31) : 0))
+        }
+        dismiss()
     }
 }
